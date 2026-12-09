@@ -21,8 +21,8 @@ pipeline {
           sh '''
             python3 -m venv .venv
             . .venv/bin/activate
-            echo "TODO 1: install requirements-dev.txt"
-            echo "TODO 2: run pytest, writing a JUnit report to test-results.xml"
+            pip install -q -r requirements-dev.txt
+            pytest -q --junitxml=test-results.xml
           '''
         }
       }
@@ -30,12 +30,20 @@ pipeline {
     }
     stage('Build') {
       steps {
-        echo 'TODO 3: build ./api, tagged $IMAGE:$TAG and $IMAGE:latest'
+        sh 'docker build -t "${IMAGE}:${TAG}" -t "${IMAGE}:latest" api'
       }
     }
     stage('Push') {
       steps {
-        echo 'TODO 4: log in with the dockerhub credential, push both tags, log out'
+        withCredentials([usernamePassword(credentialsId: 'dockerhub',
+        usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
+      sh '''
+        echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin
+        docker push "$IMAGE:$TAG"
+        docker push "$IMAGE:latest"
+        docker logout
+      '''
+    	}
       }
     }
   }

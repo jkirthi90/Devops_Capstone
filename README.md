@@ -1,4 +1,4 @@
-# three-tier-app
+## three-tier-app
 
 A task-list app split into three tiers, each in its own container:
 
