@@ -1,0 +1,46 @@
+# k8s/web.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: three-tier
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      tier: web
+  template:
+    metadata:
+      labels:
+        tier: web
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: files
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: nginx.conf
+            - name: files
+              mountPath: /usr/share/nginx/html/index.html        # TODO 1: where Nginx serves index.html from
+              subPath: index.html          # TODO 2: which key of the ConfigMap?
+      volumes:
+        - name: files
+          configMap:
+            name: web-files
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: three-tier
+spec:
+  type: NodePort                         # TODO 3: a type that opens a port on the node
+  selector:
+    tier: web
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080

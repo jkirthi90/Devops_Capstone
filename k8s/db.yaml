@@ -1,0 +1,58 @@
+# k8s/db.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: three-tier
+spec:
+  clusterIP: None          # headless: gives the pod a stable DNS name
+  selector:
+    tier: db
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+  namespace: three-tier
+spec:
+  serviceName: db
+  replicas: 1
+  selector:
+    matchLabels:
+      tier: db
+  template:
+    metadata:
+      labels:
+        tier: db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          envFrom:
+            - secretRef:
+                name: db-credentials 
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data        # TODO 2: where Postgres keeps its data (same as in Compose)
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: init
+          configMap:
+            name: db-init                # TODO 3: the ConfigMap that holds init.sql
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: "500Mi"             # TODO 4: 1Gi is plenty
