@@ -3,3 +3,9 @@ __pycache__/
 .venv/
 .pytest_cache/
 test-results.xml
+terraform/.terraform/
+*.tfstate*  
+terraform/terraform.tfvars
+terraform/.terraform/
+*.tfstate*
+terraform/terraform.tfvars

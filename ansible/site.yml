@@ -1,0 +1,80 @@
+---
+- name: Prepare a fresh sandbox for the three-tier project
+  hosts: local
+  become: true
+  vars:
+    git_user: jkirthi90
+    git_email: jkirthi90@gmail.com
+    dockerhub_user: kirthij90
+    repo_dir: "{{ playbook_dir | dirname }}"
+    me: "{{ lookup('ansible.builtin.env', 'SUDO_USER') | default(lookup('ansible.builtin.env', 'USER'), true) }}"
+    # One password per sandbox, kept outside the repo, so re-runs reuse it
+    db_password: "{{ lookup('ansible.builtin.password', lookup('ansible.builtin.env', 'HOME') + '/.three-tier-db-password', chars=['ascii_letters', 'digits'], length=20) }}"
+
+  tasks:
+    - name: Install base packages
+      ansible.builtin.apt:
+        name: [git, curl, unzip, jq, gnupg]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Check whether Terraform is installed
+      ansible.builtin.command: terraform version
+      register: tf
+      changed_when: false
+      failed_when: false
+
+    - name: Install Terraform from HashiCorp's apt repo
+      when: tf.rc != 0
+      block:
+        - name: Add the HashiCorp repo
+          ansible.builtin.deb822_repository:
+            name: hashicorp
+            types: deb
+            uris: https://apt.releases.hashicorp.com
+            suites: "{{ ansible_facts['distribution_release'] }}"
+            components: main
+            signed_by: https://apt.releases.hashicorp.com/gpg
+        - name: Install terraform
+          ansible.builtin.apt:
+            name: terraform
+            state: present
+            update_cache: true
+
+    - name: Set Git identity and credential cache
+      become: false
+      community.general.git_config:
+        name: "{{ item.name }}"
+        value: "{{ item.value }}"
+        scope: global
+      loop:
+        - { name: user.name, value: "{{ git_user }}" }
+        - { name: user.email, value: "{{ git_email }}" }
+        - { name: credential.helper, value: "cache --timeout=28800" }
+
+    - name: Write .env for Docker Compose
+      become: false
+      ansible.builtin.copy:
+        dest: "{{ repo_dir }}/.env"
+        mode: "0600"
+        content: |
+          POSTGRES_USER=app
+          POSTGRES_PASSWORD={{ db_password }}
+          POSTGRES_DB=tasks
+          DOCKERHUB_USER={{ dockerhub_user }}
+
+    - name: Write terraform.tfvars with the same values
+      become: false
+      ansible.builtin.copy:
+        dest: "{{ repo_dir }}/terraform/terraform.tfvars"
+        mode: "0600"
+        content: |
+          postgres_user     = "app"
+          postgres_password = "{{ db_password }}"
+          postgres_db       = "tasks"
+
+    - name: Check the cluster answers
+      become: false
+      ansible.builtin.command: kubectl get nodes
+      changed_when: false
