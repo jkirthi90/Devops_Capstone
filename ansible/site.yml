@@ -14,7 +14,7 @@
   tasks:
     - name: Install base packages
       ansible.builtin.apt:
-        name: [git, curl, unzip, jq, gnupg]
+        name: [git, curl, unzip, jq, gnupg,python3-debian]
         state: present
         update_cache: true
         cache_valid_time: 3600
@@ -67,14 +67,14 @@
     - name: Write terraform.tfvars with the same values
       become: false
       ansible.builtin.copy:
-        dest: "{{ repo_dir }}/terraform/terraform.tfvars"
+        dest: "{{ repo_dir }}/terraform/app/terraform.tfvars"
         mode: "0600"
         content: |
           postgres_user     = "app"
           postgres_password = "{{ db_password }}"
           postgres_db       = "tasks"
 
-    - name: Check the cluster answers
-      become: false
-      ansible.builtin.command: kubectl get nodes
-      changed_when: false
+          # - name: Check the cluster answers
+          # become: false
+          #ansible.builtin.command: kubectl get nodes
+          #changed_when: false
