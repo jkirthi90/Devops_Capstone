@@ -7,17 +7,46 @@
     git_email: jkirthi90@gmail.com
     dockerhub_user: kirthij90
     repo_dir: "{{ playbook_dir | dirname }}"
-    me: "{{ lookup('ansible.builtin.env', 'SUDO_USER') | default(lookup('ansible.builtin.env', 'USER'), true) }}"
-    # One password per sandbox, kept outside the repo, so re-runs reuse it
+    me: "{{ lookup('ansible.builtin.env', 'USER') }}"   # the user who ran the playbook
+    arch: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}"
+    # One random password per sandbox, saved outside the repo so re-runs reuse it
     db_password: "{{ lookup('ansible.builtin.password', lookup('ansible.builtin.env', 'HOME') + '/.three-tier-db-password', chars=['ascii_letters', 'digits'], length=20) }}"
 
   tasks:
-    - name: Install base packages
+    - name: Install base packages (python3-debian is needed by deb822_repository)
       ansible.builtin.apt:
-        name: [git, curl, unzip, jq, gnupg,python3-debian]
+        name: [git, curl, unzip, jq, gnupg, python3-debian, docker.io]
         state: present
         update_cache: true
         cache_valid_time: 3600
+
+    - name: Start Docker now and on every boot
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Let my user run Docker without sudo
+      ansible.builtin.user:
+        name: "{{ me }}"
+        groups: docker
+        append: true
+
+    - name: Install kubectl (latest stable)
+      ansible.builtin.shell: |
+        set -o pipefail
+        v=$(curl -fsSL https://dl.k8s.io/release/stable.txt)
+        curl -fsSLo /usr/local/bin/kubectl "https://dl.k8s.io/release/${v}/bin/linux/{{ arch }}/kubectl"
+        chmod +x /usr/local/bin/kubectl
+      args:
+        creates: /usr/local/bin/kubectl
+        executable: /bin/bash
+
+    - name: Install k3d
+      ansible.builtin.shell: "set -o pipefail && curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | bash"  # noqa command-instead-of-module
+      args:
+        creates: /usr/local/bin/k3d
+        executable: /bin/bash
 
     - name: Check whether Terraform is installed
       ansible.builtin.command: terraform version
@@ -73,8 +102,3 @@
           postgres_user     = "app"
           postgres_password = "{{ db_password }}"
           postgres_db       = "tasks"
-
-          # - name: Check the cluster answers
-          # become: false
-          #ansible.builtin.command: kubectl get nodes
-          #changed_when: false
