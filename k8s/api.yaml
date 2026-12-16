@@ -4,7 +4,7 @@ metadata:
   name: api
   namespace: three-tier
 spec:
-  replicas: 3
+  replicas: 2
   selector:
     matchLabels:
       tier: api
