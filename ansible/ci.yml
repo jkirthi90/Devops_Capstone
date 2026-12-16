@@ -1,0 +1,61 @@
+# ansible/ci.yml
+- name: CI services (Jenkins + SonarQube)
+  hosts: local
+  become: true
+  vars:
+    repo_dir: "{{ playbook_dir }}/.."
+  tasks:
+    - name: Kernel settings SonarQube's Elasticsearch needs
+      ansible.posix.sysctl:
+        name: "{{ item.name }}"
+        value: "{{ item.value }}"
+        sysctl_file: /etc/sysctl.d/99-sonarqube.conf
+      loop:
+        - { name: vm.max_map_count, value: "524288" }
+        - { name: fs.file-max,      value: "131072" }
+
+    - name: Python Docker SDK (the community.docker modules need it)
+      ansible.builtin.apt:
+        name: python3-docker
+        state: present
+
+    - name: Shared network for Jenkins and SonarQube
+      community.docker.docker_network:
+        name: ci
+
+    - name: Build the Jenkins image from Project 2
+      community.docker.docker_image:
+        name: three-tier-jenkins
+        tag: local
+        source: build
+        build:
+          path: "{{ repo_dir }}/ci/jenkins"
+
+    - name: Look up the docker group's ID
+      ansible.builtin.getent:
+        database: group
+        key: docker
+
+    - name: Jenkins
+      community.docker.docker_container:
+        name: jenkins
+        image: three-tier-jenkins:local
+        restart_policy: unless-stopped
+        ports: ["8080:8080"]
+        groups: ["{{ getent_group.docker[1] }}"]
+        volumes:
+          - jenkins_home:/var/jenkins_home
+          - /var/run/docker.sock:/var/run/docker.sock
+        networks: [{ name: ci }]
+
+    - name: SonarQube
+      community.docker.docker_container:
+        name: sonarqube
+        image: sonarqube:community
+        restart_policy: unless-stopped
+        ports: ["9000:9000"]
+        volumes:
+          - sonarqube_data:/opt/sonarqube/data
+          - sonarqube_extensions:/opt/sonarqube/extensions
+          - sonarqube_logs:/opt/sonarqube/logs
+        networks: [{ name: ci }]

@@ -102,3 +102,7 @@
           postgres_user     = "app"
           postgres_password = "{{ db_password }}"
           postgres_db       = "tasks"
+
+- import_playbook: ci.yml
+
+- import_playbook: ci.yml
