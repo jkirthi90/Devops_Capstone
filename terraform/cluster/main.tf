@@ -20,8 +20,9 @@ resource "terraform_data" "k3d" {
   input = {
     name   = var.cluster_name
     agents = var.agents
-    triggers_replace = [var.cluster_name, var.agents]
   }
+
+  triggers_replace = [var.cluster_name, var.agents]
 
   provisioner "local-exec" {
     interpreter = ["/bin/bash", "-c"]
