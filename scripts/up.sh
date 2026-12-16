@@ -10,7 +10,12 @@ echo ">> 2/4 Namespace, Secret, ConfigMaps"
 terraform -chdir=terraform/app init -input=false && terraform -chdir=terraform/app apply -auto-approve
 
 echo ">> 3/4 Workloads"
-kubectl apply -f k8s/
+kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -n argocd --server-side --force-conflicts \
+  -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl -n argocd rollout status deploy/argocd-server --timeout=300s
+kubectl apply -f argocd/three-tier-app.yaml
+timeout 300 bash -c 'until kubectl -n three-tier get deploy/api >/dev/null 2>&1; do sleep 5; done'
 
 echo ">> 4/4 Waiting for the app"
 kubectl -n three-tier rollout status statefulset/db --timeout=180s
