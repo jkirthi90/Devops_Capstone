@@ -11,3 +11,6 @@ ansible-playbook -i ansible/inventory.ini ansible/site.yml
 
 # The docker group was just added; sg applies it to this one command
 sg docker -c "./scripts/up.sh"
+
+#runs Jenkins and SonarQube as containers on a shared Docker network called ci, so each can reach the other by name (http://jenkins:8080, http://sonarqube:9000)
+- import_playbook: ci.yml
