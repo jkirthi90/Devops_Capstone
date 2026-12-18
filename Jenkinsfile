@@ -21,7 +21,7 @@ pipeline {
             python3 -m venv .venv
             . .venv/bin/activate
             pip install -q -r requirements-dev.txt
-            pytest -q --junitxml=test-results.xml
+            pytest -q --junitxml=test-results.xml --cov=app --cov-report=xml:coverage.xml
           '''
         }
       }
