@@ -1,3 +1,4 @@
+from prometheus_flask_exporter import PrometheusMetrics
 import os
 
 import psycopg
@@ -5,6 +6,7 @@ from flask import Flask, jsonify, request
 
 DATABASE_URL = os.environ["DATABASE_URL"]
 app = Flask(__name__)
+metrics = PrometheusMetrics(app)
 
 
 def row_to_dict(row):
