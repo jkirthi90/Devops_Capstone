@@ -14,7 +14,7 @@ kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -n argocd --server-side --force-conflicts \
   -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 kubectl -n argocd rollout status deploy/argocd-server --timeout=300s
-kubectl apply -f argocd/three-tier-app.yaml
+kubectl apply -f argocd/
 timeout 300 bash -c 'until kubectl -n three-tier get deploy/api >/dev/null 2>&1; do sleep 5; done'
 
 echo ">> 4/4 Waiting for the app"
