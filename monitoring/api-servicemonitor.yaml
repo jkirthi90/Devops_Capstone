@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: three-tier-api
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [three-tier]      # where the api Service lives
+  selector:
+    matchLabels:
+      tier: api                   # the label you just added to the Service
+  endpoints:
+    - port: http                  # the port NAME you just added
+      path: /metrics
+      interval: 15s
