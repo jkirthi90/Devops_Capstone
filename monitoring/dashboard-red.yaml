@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: three-tier-red
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  three-tier-red.json: |
+    {
+      "title": "three-tier: RED",
+      "uid": "three-tier-red",
+      "time": { "from": "now-1h", "to": "now" },
+      "refresh": "30s",
+      "panels": [
+        { "type": "timeseries", "title": "Request rate (requests per second)",
+          "gridPos": { "x": 0, "y": 0, "w": 8, "h": 8 },
+          "targets": [ { "expr": "sum(rate(flask_http_request_total[5m]))" } ] },
+        { "type": "timeseries", "title": "Error ratio (5xx / all)",
+          "gridPos": { "x": 8, "y": 0, "w": 8, "h": 8 },
+          "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0 } },
+          "targets": [ { "expr": "(sum(rate(flask_http_request_total{status=~\"5..\"}[5m])) or vector(0)) / sum(rate(flask_http_request_total[5m]))" } ] },
+        { "type": "timeseries", "title": "Latency p95 (seconds)",
+          "gridPos": { "x": 16, "y": 0, "w": 8, "h": 8 },
+          "fieldConfig": { "defaults": { "unit": "s", "min": 0 } },
+          "targets": [ { "expr": "histogram_quantile(0.95, sum by (le) (rate(flask_http_request_duration_seconds_bucket[5m])))" } ] }
+      ]
+    }
