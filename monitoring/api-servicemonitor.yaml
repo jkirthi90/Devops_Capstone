@@ -10,6 +10,6 @@ spec:
     matchLabels:
       tier: api                   # the label you just added to the Service
   endpoints:
-    - port: http                  # the port NAME you just added
+    - port: wrong                  # the port NAME you just added
       path: /metrics
       interval: 15s
