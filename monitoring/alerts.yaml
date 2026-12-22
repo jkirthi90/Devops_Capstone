@@ -21,3 +21,10 @@ spec:
             severity: critical
           annotations:
             summary: "Prometheus cannot scrape the api"
+          - alert: ApiNoReadyPods
+            expr: kube_deployment_status_replicas_available{namespace="three-tier", deployment="api"} == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "no api pod is ready: users cannot be served"
