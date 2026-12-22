@@ -16,7 +16,7 @@ spec:
       containers:
         - name: api
           # Replace <build>-<sha> with a tag from Docker Hub (e.g. 5-a1b2c3d)
-          image: kirthij90/three-tier-api:18-5e3015a
+          image: kirthij90/three-tier-api:19-59fae38
           ports:
             - containerPort: 5000
           envFrom:
