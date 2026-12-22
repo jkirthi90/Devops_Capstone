@@ -18,7 +18,7 @@ metadata:
   namespace: three-tier
 spec:
   serviceName: db
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       tier: db
