@@ -1,3 +1,4 @@
+import time
 from prometheus_flask_exporter import PrometheusMetrics
 import os
 
@@ -25,6 +26,7 @@ def health():
 
 @app.get("/api/tasks")
 def list_tasks():
+    time.sleep(0.3)
     with psycopg.connect(DATABASE_URL) as conn:
         rows = conn.execute("SELECT id, title, done FROM tasks ORDER BY id").fetchall()
     return jsonify([row_to_dict(r) for r in rows])
