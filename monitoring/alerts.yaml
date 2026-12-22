@@ -35,3 +35,10 @@ spec:
             severity: warning
           annotations:
             summary: "api p95 latency above 250 ms for 5 minutes"
+        - alert: ApiMetricsMissing
+          expr: absent(up{namespace="three-tier"})
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Prometheus has no scrape target for the api"
