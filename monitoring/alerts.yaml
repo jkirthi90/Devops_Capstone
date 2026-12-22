@@ -21,17 +21,17 @@ spec:
             severity: critical
           annotations:
             summary: "Prometheus cannot scrape the api"
-          - alert: ApiNoReadyPods
-            expr: kube_deployment_status_replicas_available{namespace="three-tier", deployment="api"} == 0
-            for: 1m
-            labels:
-              severity: critical
-            annotations:
-              summary: "no api pod is ready: users cannot be served"
-          - alert: ApiSlow
-            expr: histogram_quantile(0.95, sum by (le) (rate(flask_http_request_duration_seconds_bucket[5m]))) > 0.25
-            for: 5m
-            labels:
-              severity: warning
-            annotations:
-              summary: "api p95 latency above 250 ms for 5 minutes"
+        - alert: ApiNoReadyPods
+          expr: kube_deployment_status_replicas_available{namespace="three-tier", deployment="api"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "no api pod is ready: users cannot be served"
+        - alert: ApiSlow
+          expr: histogram_quantile(0.95, sum by (le) (rate(flask_http_request_duration_seconds_bucket[5m]))) > 0.25
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "api p95 latency above 250 ms for 5 minutes"
