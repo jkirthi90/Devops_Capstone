@@ -1,0 +1,23 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: three-tier-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: three-tier
+      rules:
+        - alert: ApiHighErrorRatio
+          expr: '(sum(rate(flask_http_request_total{status=~"5.."}[5m])) or vector(0)) / sum(rate(flask_http_request_total[5m])) > 0.05'
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "api error ratio above 5% for 5 minutes"
+        - alert: ApiDown
+          expr: up{namespace="three-tier"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Prometheus cannot scrape the api"
