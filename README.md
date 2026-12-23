@@ -44,7 +44,9 @@ git clone https://github.com/jkirthi90/Devops_Capstone.git && cd Devops_Capstone
 bash scripts/bootstrap.sh
 ```
 
-`bootstrap.sh` runs Ansible (packages, Docker, Jenkins, SonarQube, kubectl, k3d, Terraform), then `up.sh` creates the cluster with Terraform, installs Argo CD, and lets Argo CD deploy the app and the monitoring stack. The app is on port 30080.
+`bootstrap.sh` runs Ansible (packages, Docker, Jenkins, SonarQube, kubectl, k3d, Terraform), then `up.sh` creates the cluster with Terraform, installs Argo CD, and lets Argo CD deploy the app and the monitoring stack. The app is on port 30080, and the monitoring stack settles a few minutes later.
+
+Ansible adds you to the `docker` group, but a terminal that was already open keeps its old groups. If `docker` or `k3d` then says `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`, run `newgrp docker` (or log out and back in). Don't use `sudo`: the kubeconfig and Terraform state would end up owned by root.
 
 ## Repo layout
 
