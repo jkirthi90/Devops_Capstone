@@ -20,6 +20,8 @@ Know when users are affected before they report it, and prove each alert works b
 | `ApiNoReadyPods` | no API pod is ready to serve | critical |
 | `ApiMetricsMissing` | the API's metrics are gone entirely (`absent(up)`) | critical |
 
+![RED dashboard in steady state: ~4.3 req/s, 0% errors, p95 50–65 ms](images/grafana-red.png)
+
 ## Break-it tests (and what they changed)
 
 | Broke | What happened | Fix |

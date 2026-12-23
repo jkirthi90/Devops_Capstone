@@ -13,6 +13,14 @@ flowchart LR
   K -->|/metrics| P[Prometheus + Grafana + alerts]
 ```
 
+## In action
+
+| CI pipeline (Jenkins) | GitOps (Argo CD) |
+|---|---|
+| ![Jenkins pipeline: 9 green stages](docs/images/jenkins-pipeline.png) | ![Argo CD: 3 apps Healthy and Synced](docs/images/argocd-apps.png) |
+
+![Grafana RED dashboard: request rate, error ratio, p95 latency](docs/images/grafana-red.png)
+
 ## Projects
 
 | # | Project | What it adds | Key tools | Details |

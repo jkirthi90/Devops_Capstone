@@ -19,6 +19,10 @@ flowchart LR
 - **SonarQube quality gate:** Reliability A, Security A, coverage at least 80% (current: 92%).
 - **Ansible `ci.yml`:** runs Jenkins and SonarQube as containers on a `ci` network, with the kernel settings SonarQube needs.
 
+![Jenkins pipeline: all stages green in under 2 minutes](images/jenkins-pipeline.png)
+
+![Argo CD tree: every object of the app, Healthy and Synced](images/argocd-tree.png)
+
 ## Procedure
 
 1. Installed Argo CD from `up.sh` and pointed an Application at the repo.
