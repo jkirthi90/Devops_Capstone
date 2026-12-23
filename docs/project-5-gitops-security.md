@@ -30,6 +30,18 @@ flowchart LR
 3. Added the Trivy stage with a pinned version (Trivy 0.69.4 to 0.69.6 and `latest` were compromised in March 2026).
 4. Added the bump stage; the job ignores commits by `jenkins-ci` to avoid a build loop.
 
+## First-time CI setup
+
+Ansible starts Jenkins (port 8082) and SonarQube (port 9000) as containers on the `ci` network, but their settings live in Docker volumes, so a new machine needs this once (about 20 minutes):
+
+1. **Unlock both tools:** Jenkins with the initial admin password (`docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword`), suggested plugins plus SonarQube Scanner; SonarQube with `admin`/`admin`, then a new password.
+2. **SonarQube token:** My Account → Security → generate a token; add it in Jenkins as Secret text `sonar-token`.
+3. **Connect them:** Jenkins → System → SonarQube servers: `sonarqube`, `http://sonarqube:9000`, token `sonar-token`; Tools → SonarQube Scanner: `sonar-scanner`, install automatically.
+4. **Webhook back:** SonarQube → Administration → Webhooks: `http://jenkins:8080/sonarqube-webhook/` (allow the `ci` subnet, since SonarQube blocks private addresses by default).
+5. **Quality gate:** create `three-tier` (Reliability A, Security A, Coverage at least 80%) and set it as default.
+6. **Push credentials:** `dockerhub` (Docker Hub user + access token) and `github` (user + fine-grained token with Contents read and write).
+7. **Pipeline job** `three-tier-app`: Pipeline script from SCM, branch `*/main`, poll `H/2 * * * *`, ignore commits by `jenkins-ci`.
+
 ## Break-it tests
 
 | Broke | Result |

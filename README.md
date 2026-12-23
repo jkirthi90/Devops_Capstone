@@ -48,6 +48,8 @@ bash scripts/bootstrap.sh
 
 Ansible adds you to the `docker` group, but a terminal that was already open keeps its old groups. If `docker` or `k3d` then says `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`, run `newgrp docker` (or log out and back in). Don't use `sudo`: the kubeconfig and Terraform state would end up owned by root.
 
+Jenkins and SonarQube need a one-time setup in their UIs (credentials, SonarQube token and webhook, quality gate, pipeline job). The steps are in [Project 5](docs/project-5-gitops-security.md#first-time-ci-setup).
+
 ## Repo layout
 
 ```text
