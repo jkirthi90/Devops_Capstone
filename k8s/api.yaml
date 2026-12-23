@@ -5,6 +5,7 @@ metadata:
   namespace: three-tier
 spec:
   replicas: 2
+  revisionHistoryLimit: 2
   selector:
     matchLabels:
       tier: api
