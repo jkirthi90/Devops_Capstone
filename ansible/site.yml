@@ -103,6 +103,5 @@
           postgres_password = "{{ db_password }}"
           postgres_db       = "tasks"
 
-- import_playbook: ci.yml
-
+# Runs Jenkins and SonarQube as containers on a shared Docker network called ci, so each can reach the other by name (http://jenkins:8080, http://sonarqube:9000)
 - import_playbook: ci.yml
