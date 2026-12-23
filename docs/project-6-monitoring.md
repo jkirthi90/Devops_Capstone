@@ -32,6 +32,15 @@ Know when users are affected before they report it, and prove each alert works b
 
 Every break was a Git commit, undone with `git revert`, so the history shows both the outage and the recovery.
 
+## Fresh-machine test
+
+Before tagging, I rebuilt everything on a blank VM with `bash scripts/bootstrap.sh`. The app came up with one command, and the test found two bugs that the already-configured VM had hidden:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `bootstrap.sh: line 16: -: command not found` | an Ansible line (`- import_playbook: ci.yml`) had ended up in the shell script, and `site.yml` imported `ci.yml` twice | moved it back to `site.yml`, once; `bash -n` checks scripts before pushing |
+| Monitoring stuck at Progressing; no Prometheus StatefulSet | the operator started before its `prometheuses` CRD was ready, and it only checks for CRDs at startup | `up.sh` waits for the CRD, then restarts the operator once (harmless if it wasn't needed). The proper GitOps fix is to install the CRDs in an earlier Argo CD sync wave |
+
 ## What I learned
 
 - `up` means "the process can be scraped", not "users are served".
