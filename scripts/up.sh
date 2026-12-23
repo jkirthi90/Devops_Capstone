@@ -15,6 +15,14 @@ kubectl apply -n argocd --server-side --force-conflicts \
   -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 kubectl -n argocd rollout status deploy/argocd-server --timeout=300s
 kubectl apply -f argocd/
+
+# The Prometheus operator checks for its CRDs only once, at startup. If Argo CD
+# starts the operator before the CRDs are ready, Prometheus is never created.
+# Wait for the CRD and the operator, then restart the operator once (harmless if it was fine).
+timeout 600 bash -c 'until kubectl get crd prometheuses.monitoring.coreos.com >/dev/null 2>&1; do sleep 5; done'
+kubectl wait --for=condition=Established crd/prometheuses.monitoring.coreos.com --timeout=120s
+timeout 600 bash -c 'until kubectl -n monitoring get deploy/kube-prometheus-stack-operator >/dev/null 2>&1; do sleep 5; done'
+kubectl -n monitoring rollout restart deploy/kube-prometheus-stack-operator
 timeout 300 bash -c 'until kubectl -n three-tier get deploy/api >/dev/null 2>&1; do sleep 5; done'
 
 echo ">> 4/4 Waiting for the app"
