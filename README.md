@@ -1,46 +1,62 @@
-## three-tier-app##
+# Devops_Capstone: one three-tier app, built up one DevOps layer at a time
 
-A task-list app split into three tiers, each in its own container:
+A task-list app (Nginx web tier, Flask API, PostgreSQL) that I took from Docker Compose to a GitOps-managed, monitored Kubernetes deployment. Each project adds one layer to the same app, and each one was built and broken on purpose on a fresh KodeKloud Ubuntu VM.
 
-- **web**: Nginx serves the page and proxies `/api/` to the API. It's the only tier with a public port (8080).
-- **api**: Flask + gunicorn REST API on port 5000. It sits on both Docker networks.
-- **db**: PostgreSQL 16 with a named volume. Only the API can reach it.
-
-## Run
-
-```bash
-cp .env.example .env        # change the password
-docker compose up -d --build
-curl -s localhost:8080/api/health
+```mermaid
+flowchart LR
+  dev[git push] --> J[Jenkins: test, SonarQube, build, Trivy, push]
+  J -->|image| DH[(Docker Hub)]
+  J -->|bumps image tag in k8s/| GH[(GitHub)]
+  GH -->|pulls| A[Argo CD]
+  A --> K[k3d cluster: web, api, db]
+  DH --> K
+  K -->|/metrics| P[Prometheus + Grafana + alerts]
 ```
 
-## Endpoints
+## Projects
 
-| Method | Path | Does |
-|---|---|---|
-| GET | /api/health | API + database status |
-| GET | /api/tasks | List tasks |
-| POST | /api/tasks | Add a task: `{"title": "..."}` |
+| # | Project | What it adds | Key tools | Details |
+|---|---|---|---|---|
+| 1 | Containerise the app | Three tiers on two Docker networks; only the API can reach the database | Docker, Compose, Nginx, Flask, PostgreSQL | [docs/project-1-compose.md](docs/project-1-compose.md) |
+| 2 | Continuous integration | Every push tests the API and pushes a uniquely tagged image | Jenkins, pytest, Docker Hub | [docs/project-2-jenkins-ci.md](docs/project-2-jenkins-ci.md) |
+| 3 | Kubernetes | StatefulSet, Deployments, probes, limits, NetworkPolicy | Kubernetes, kubectl | [docs/project-3-kubernetes.md](docs/project-3-kubernetes.md) |
+| 4 | Infrastructure as code | Blank VM to running app with one command | Ansible, Terraform, k3d | [docs/project-4-ansible-terraform.md](docs/project-4-ansible-terraform.md) |
+| 5 | GitOps and security gates | Git is the source of truth; code and image are scanned before deploy | Argo CD, SonarQube, Trivy, pytest-cov | [docs/project-5-gitops-security.md](docs/project-5-gitops-security.md) |
+| 6 | Monitoring and alerting | RED dashboard and 5 alerts, each tested by breaking the system | Prometheus, Grafana, PromQL | [docs/project-6-monitoring.md](docs/project-6-monitoring.md) |
+| 7 | Multi-node cluster on AWS | kubeadm control plane and worker on EC2 | AWS, kubeadm | Planned |
 
-## Stop
+Projects 4 to 6 are tagged in Git (`project-4`, `project-5`, `project-6`), so any stage can be checked out.
 
-`docker compose down` keeps the data. `docker compose down -v` deletes it.
+## Run it
 
-## CI (Project 2)
-
-Jenkins tests the API, builds `api`, and pushes `<DOCKERHUB_USER>/three-tier-api:<build>-<sha>` and `:latest` to Docker Hub.
+On a blank Ubuntu 24.04 VM (2 vCPU, 8 GB RAM for Projects 5 and 6):
 
 ```bash
-# run the unit tests (no database needed)
-docker run --rm -v "$PWD/api":/app -w /app python:3.12-slim \
-  sh -c "pip install -q -r requirements-dev.txt && pytest -q"
-
-# Jenkins on the KodeBox (port 8081)
-docker build -t my-jenkins ci/jenkins
-docker run -d --name jenkins --restart unless-stopped -p 8081:8080 \
-  -v jenkins_home:/var/jenkins_home -v /var/run/docker.sock:/var/run/docker.sock \
-  --group-add "$(getent group docker | cut -d: -f3)" my-jenkins
-
-# run a CI-built image
-docker compose pull api && TAG=<build>-<sha> docker compose up -d api
+git clone https://github.com/jkirthi90/Devops_Capstone.git && cd Devops_Capstone
+bash scripts/bootstrap.sh
 ```
+
+`bootstrap.sh` runs Ansible (packages, Docker, Jenkins, SonarQube, kubectl, k3d, Terraform), then `up.sh` creates the cluster with Terraform, installs Argo CD, and lets Argo CD deploy the app and the monitoring stack. The app is on port 30080.
+
+## Repo layout
+
+```text
+api/          Flask API, Dockerfile, tests
+web/          index.html and nginx.conf
+db/           init.sql
+k8s/          Kubernetes manifests (synced by Argo CD)
+argocd/       Argo CD Applications: app, monitoring stack, monitoring extras
+monitoring/   ServiceMonitor, Grafana dashboard, alert rules
+ansible/      machine setup (site.yml, ci.yml)
+terraform/    cluster/ (k3d) and app/ (namespace, Secret, ConfigMaps)
+ci/jenkins/   Jenkins image with Python and the Docker CLI
+scripts/      bootstrap.sh and up.sh
+Jenkinsfile   CI pipeline
+```
+
+## Practices followed
+
+- **No secrets in Git:** `.env`, `terraform.tfvars` and `*.tfstate` are ignored; tokens live in Jenkins credentials.
+- **Pinned versions:** Trivy 0.77.0, Helm chart 96.7.0; no `latest` for tools.
+- **Every change goes through Git:** fixes are reverted with `git revert`, not by editing the cluster.
+- **Failure testing:** each project ends with "break-it" challenges, and the fixes they led to are documented in the project files.
