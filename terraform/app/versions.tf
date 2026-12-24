@@ -10,5 +10,10 @@ terraform {
 }
 
 provider "kubernetes" {
-  config_path = "~/.kube/config"
+  config_path = var.kubeconfig
+}
+
+variable "kubeconfig" {
+  description = "kubeconfig file of the target cluster"
+  default     = "~/.kube/config"
 }
