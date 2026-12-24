@@ -48,7 +48,7 @@ resource "aws_security_group" "k8s" {
     cidr_blocks = [var.my_ip]
   }
   ingress {
-    description = "the app's NodePort, from my workstation"
+    description = "the app NodePort, from my workstation"
     from_port   = 30080
     to_port     = 30080
     protocol    = "tcp"
