@@ -52,7 +52,7 @@ resource "aws_security_group" "k8s" {
     from_port   = 30080
     to_port     = 30080
     protocol    = "tcp"
-    cidr_blocks = [var.my_ip]
+    cidr_blocks = [var.my_ip, var.browser_ip]
   }
   ingress {
     description = "nodes talk to each other on any port"
@@ -93,4 +93,8 @@ output "public_ips" {
 }
 output "private_ips" {
   value = { for k, n in aws_instance.node : k => n.private_ip }
+}
+
+variable "browser_ip" {
+  description = "my computer's public IP as CIDR, for the app's NodePort only"
 }
